@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prompt Gallery - Master Admin Panel</title>
+    <title>Prompt Gallery - Fast Admin Panel</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -13,7 +13,17 @@
         .danger-btn { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-thumb { background: #1b1f30; border-radius: 4px; }
+        .progress-bar-animated {
+            background: linear-gradient(90deg, #8b5cf6, #ec4899, #3b82f6);
+            background-size: 200% 100%;
+            animation: gradientMove 2s linear infinite;
+        }
+        @keyframes gradientMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
     </style>
+    <!-- Firebase SDK (Firestore Only) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 </head>
@@ -23,14 +33,14 @@
     <div class="flex items-center justify-between border-b border-gray-800 pb-4">
         <div>
             <h1 class="text-xl font-extrabold text-white">Master Admin Panel</h1>
-            <p class="text-xs text-purple-400 font-semibold">100% Free Lifetime ImgBB Server Active</p>
+            <p class="text-xs text-purple-400 font-semibold">Fast Upload Engine with Live Progress</p>
         </div>
         <span class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-2"></span>Active
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-2"></span>Connected
         </span>
     </div>
 
-    <!-- TABS -->
+    <!-- TABS BUTTONS -->
     <div class="flex space-x-3 border-b border-gray-800 pb-3">
         <button onclick="switchTab('upload')" id="tabUploadBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white transition">
             <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Upload Prompt
@@ -40,9 +50,9 @@
         </button>
     </div>
 
-    <!-- UPLOAD FORM -->
+    <!-- TAB 1: UPLOAD FORM -->
     <div id="uploadTab" class="space-y-4">
-        <form onsubmit="uploadPromptFree(event)" class="bg-[#0f111a] border border-gray-800 rounded-3xl p-6 space-y-4 shadow-xl">
+        <form onsubmit="uploadPromptWithProgress(event)" class="bg-[#0f111a] border border-gray-800 rounded-3xl p-6 space-y-4 shadow-xl">
             <div>
                 <label class="block text-xs font-bold text-gray-300 mb-1">Select Photo</label>
                 <input type="file" id="photo" accept="image/*" required class="w-full bg-[#06070a] border border-gray-800 text-xs text-gray-400 rounded-xl p-2.5">
@@ -50,7 +60,7 @@
 
             <div>
                 <label class="block text-xs font-bold text-gray-300 mb-1">Prompt Title</label>
-                <input type="text" id="title" placeholder="e.g. Cyberpunk Warrior" required class="w-full bg-[#06070a] border border-gray-800 text-xs text-white rounded-xl p-3 focus:outline-none focus:border-purple-500">
+                <input type="text" id="title" placeholder="e.g. Cyberpunk Warrior Boy" required class="w-full bg-[#06070a] border border-gray-800 text-xs text-white rounded-xl p-3 focus:outline-none focus:border-purple-500">
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -68,20 +78,24 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-gray-300 mb-1">AI Model</label>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">AI Model Generator</label>
                     <select id="aiModel" class="w-full bg-[#06070a] border border-gray-800 text-xs text-white rounded-xl p-2.5">
+                        <option>ChatGPT (DALL-E 3)</option>
+                        <option>ChatGPT Vision</option>
                         <option>Midjourney v6</option>
-                        <option>DALL-E 3</option>
-                        <option>Stable Diffusion</option>
-                        <option>FLUX.1</option>
+                        <option>FLUX.1 Pro</option>
+                        <option>Stable Diffusion XL</option>
+                        <option>Leonardo AI</option>
+                        <option>Bing Image Creator</option>
+                        <option>Photoleap AI</option>
                     </select>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-gray-300 mb-1">Image Aspect Ratio</label>
                     <select id="aspectRatio" class="w-full bg-[#06070a] border border-gray-800 text-xs text-white rounded-xl p-2.5">
-                        <option>9:16 (Story/Reel)</option>
+                        <option>9:16 (Story/Reel/Mobile)</option>
                         <option>16:9 (Landscape)</option>
-                        <option>1:1 (Square)</option>
+                        <option>1:1 (Square Post)</option>
                         <option>4:5 (Portrait)</option>
                     </select>
                 </div>
@@ -92,18 +106,33 @@
                 <textarea id="promptText" rows="4" placeholder="Enter complete prompt string here..." required class="w-full bg-[#06070a] border border-gray-800 text-xs text-white font-mono rounded-xl p-3 focus:outline-none focus:border-purple-500"></textarea>
             </div>
 
+            <!-- LIVE PERCENTAGE PROGRESS BAR (ANIMATED) -->
+            <div id="progressBox" class="hidden space-y-2 p-3 bg-[#06070a] rounded-2xl border border-purple-900/50">
+                <div class="flex items-center justify-between text-xs font-bold">
+                    <span class="text-purple-400 flex items-center space-x-2">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                        <span id="progressStatusText">Uploading Image...</span>
+                    </span>
+                    <span id="progressPercent" class="text-white font-mono">0%</span>
+                </div>
+                <div class="w-full bg-gray-900 h-3 rounded-full overflow-hidden border border-gray-800">
+                    <div id="progressBar" class="progress-bar-animated h-full w-0 transition-all duration-200 rounded-full"></div>
+                </div>
+            </div>
+
             <button type="submit" id="btn" class="w-full purple-btn text-white py-3.5 rounded-xl text-xs font-bold shadow-lg transition">
-                Publish Prompt
+                Publish Prompt Now
             </button>
         </form>
     </div>
 
-    <!-- MANAGE TAB -->
+    <!-- TAB 2: MANAGE & DELETE -->
     <div id="manageTab" class="space-y-4 hidden">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="manageGrid"></div>
     </div>
 
     <script>
+        // Firebase Setup
         const firebaseConfig = {
             apiKey: "AIzaSyBsQ0amyFstC0BNIaw8kx_LvZCkufxvFlw",
             authDomain: "photophornt.firebaseapp.com",
@@ -116,7 +145,7 @@
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        // Mohit's Personal Free ImgBB Key
+        // Mohit's ImgBB API Key
         const IMGBB_API_KEY = "026a544da4d427ff39f241d03b2a8f5f"; 
 
         function switchTab(tab) {
@@ -133,53 +162,93 @@
             }
         }
 
-        async function uploadPromptFree(e) {
+        // Live Percentage Upload with XMLHttpRequest
+        function uploadPromptWithProgress(e) {
             e.preventDefault();
-            const btn = document.getElementById('btn');
-            btn.disabled = true; 
-            btn.innerText = "Uploading Image (Free Server)...";
+            
+            const fileInput = document.getElementById('photo');
+            if (!fileInput.files.length) return;
 
-            const file = document.getElementById('photo').files[0];
+            const file = fileInput.files[0];
             const title = document.getElementById('title').value;
             const category = document.getElementById('category').value;
             const aiModel = document.getElementById('aiModel').value;
             const aspectRatio = document.getElementById('aspectRatio').value;
             const promptText = document.getElementById('promptText').value;
 
-            try {
-                const formData = new FormData();
-                formData.append('image', file);
+            const btn = document.getElementById('btn');
+            const progressBox = document.getElementById('progressBox');
+            const progressBar = document.getElementById('progressBar');
+            const progressPercent = document.getElementById('progressPercent');
+            const progressStatusText = document.getElementById('progressStatusText');
 
-                const imgResponse = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
-                    method: 'POST',
-                    body: formData
-                });
-                const imgData = await imgResponse.json();
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            progressBox.classList.remove('hidden');
+            progressBar.style.width = '0%';
+            progressPercent.innerText = '0%';
+            progressStatusText.innerText = "Uploading Image to Server...";
 
-                if(!imgData.success) throw new Error("Image upload failed");
+            const formData = new FormData();
+            formData.append('image', file);
 
-                const downloadUrl = imgData.data.url;
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, true);
 
-                await db.collection("prompts").add({
-                    title, 
-                    category, 
-                    aiModel, 
-                    aspectRatio, 
-                    promptText, 
-                    imageUrl: downloadUrl,
-                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                });
+            // Track Realtime % Progress
+            xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    const percentComplete = Math.round((e.loaded / e.total) * 100);
+                    progressBar.style.width = percentComplete + '%';
+                    progressPercent.innerText = percentComplete + '%';
+                    if(percentComplete === 100) {
+                        progressStatusText.innerText = "Saving to Database...";
+                    }
+                }
+            };
 
-                alert("Successfully Uploaded Live!");
-                document.getElementById('title').value = '';
-                document.getElementById('promptText').value = '';
-                document.getElementById('photo').value = '';
-            } catch(err) {
-                alert("Upload failed: " + err.message);
-            } finally {
-                btn.disabled = false; 
-                btn.innerText = "Publish Prompt";
-            }
+            xhr.onload = async function() {
+                if (xhr.status === 200) {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.success) {
+                        const downloadUrl = response.data.url;
+
+                        // Save in Firestore Database
+                        await db.collection("prompts").add({
+                            title,
+                            category,
+                            aiModel,
+                            aspectRatio,
+                            promptText,
+                            imageUrl: downloadUrl,
+                            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+
+                        alert("🚀 Prompt Successfully Uploaded Live!");
+                        document.getElementById('title').value = '';
+                        document.getElementById('promptText').value = '';
+                        document.getElementById('photo').value = '';
+                    } else {
+                        alert("Image Upload Failed! Try again.");
+                    }
+                } else {
+                    alert("Error: " + xhr.statusText);
+                }
+
+                // Reset UI
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+                progressBox.classList.add('hidden');
+            };
+
+            xhr.onerror = function() {
+                alert("Network Error! Check connection.");
+                btn.disabled = false;
+                btn.classList.remove('opacity-50');
+                progressBox.classList.add('hidden');
+            };
+
+            xhr.send(formData);
         }
 
         function fetchAdminPrompts() {
@@ -200,7 +269,7 @@
                             <img src="${p.imageUrl}" class="w-12 h-12 rounded-xl object-cover border border-gray-800">
                             <div class="overflow-hidden">
                                 <h4 class="font-bold text-xs text-white truncate">${p.title}</h4>
-                                <p class="text-[10px] text-purple-400 truncate">${p.category} • ${p.aiModel || 'AI'}</p>
+                                <p class="text-[10px] text-purple-400 truncate">${p.category} • ${p.aiModel || 'ChatGPT'}</p>
                             </div>
                         </div>
                         <button onclick="deletePrompt('${p.id}')" class="danger-btn text-white p-2.5 rounded-xl text-xs font-bold shrink-0 hover:opacity-90">
@@ -222,4 +291,3 @@
     </script>
 </body>
 </html>
-
