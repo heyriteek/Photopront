@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Gallery - Master Admin Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #06070a; color: #f1f5f9; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .purple-btn { background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); }
+        .danger-btn { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #1b1f30; border-radius: 4px; }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="p-4 sm:p-8 max-w-4xl mx-auto space-y-6 antialiased">
+
+    <!-- HEADER -->
+    <div class="flex items-center justify-between border-b border-gray-800 pb-4">
+        <div>
+            <h1 class="text-xl font-extrabold text-white">Master Admin Panel</h1>
+            <p class="text-xs text-purple-400 font-semibold">100% Free Lifetime ImgBB Server Active</p>
+        </div>
+        <span class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-2"></span>Active
+        </span>
+    </div>
+
+    <!-- TABS -->
+    <div class="flex space-x-3 border-b border-gray-800 pb-3">
+        <button onclick="switchTab('upload')" id="tabUploadBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white transition">
+            <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Upload Prompt
+        </button>
+        <button onclick="switchTab('manage')" id="tabManageBtn" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-400 bg-[#0f111a] hover:text-white transition">
+            <i class="fa-solid fa-list-check mr-2"></i>Manage & Delete (<span id="totalCount">0</span>)
+        </button>
+    </div>
+
+    <!-- UPLOAD FORM -->
+    <div id="uploadTab" class="space-y-4">
+        <form onsubmit="uploadPromptFree(event)" class="bg-[#0f111a] border border-gray-800 rounded-3xl p-6 space-y-4 shadow-xl">
+            <div>
+                <label class="block text-xs font-bold text-gray-300 mb-1">Select Photo</label>
+                <input type="file" id="photo" accept="image/*" required class="w-full bg-[#06070a] border border-gray-800 text-xs text-gray-400 rounded-xl p-2.5">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-300 mb-1">Prompt Title</label>
+                <input type="text" id="title" placeholder="e.g. Cyberpunk Warrior" required class="w-full bg-[#06070a] border border-gray-800 text-xs text-white rounded-xl p-3 focus:outline-none focus:border-purple-500">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Category</label>
+                    <select id="category" class="w-full bg-[#06070a] border border-gray-800 text-xs text-white rounded-xl p-2.5">
+                        <option>Photo Prompt</option>
+                        <option>Anime Prompt</option>
+                        <option>Wallpaper</option>
+                        <option>UI Design</option>
+                        <option>Cyberpunk</option>
+                        <option>Cinematic</option>
+                        <option>3D Render</option>
+                        <option>Logo Prompt</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">AI Model</label>
+                    <select id="aiModel" class="w-full bg-[#06070a] border border-gray-800 text-xs text-white rounded-xl p-2.5">
+                        <option>Midjourney v6</option>
+                        <option>DALL-E 3</option>
+                        <option>Stable Diffusion</option>
+                        <option>FLUX.1</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-300 mb-1">Image Aspect Ratio</label>
+                    <select id="aspectRatio" class="w-full bg-[#06070a] border border-gray-800 text-xs text-white rounded-xl p-2.5">
+                        <option>9:16 (Story/Reel)</option>
+                        <option>16:9 (Landscape)</option>
+                        <option>1:1 (Square)</option>
+                        <option>4:5 (Portrait)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-300 mb-1">Full Prompt Text</label>
+                <textarea id="promptText" rows="4" placeholder="Enter complete prompt string here..." required class="w-full bg-[#06070a] border border-gray-800 text-xs text-white font-mono rounded-xl p-3 focus:outline-none focus:border-purple-500"></textarea>
+            </div>
+
+            <button type="submit" id="btn" class="w-full purple-btn text-white py-3.5 rounded-xl text-xs font-bold shadow-lg transition">
+                Publish Prompt
+            </button>
+        </form>
+    </div>
+
+    <!-- MANAGE TAB -->
+    <div id="manageTab" class="space-y-4 hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="manageGrid"></div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBsQ0amyFstC0BNIaw8kx_LvZCkufxvFlw",
+            authDomain: "photophornt.firebaseapp.com",
+            projectId: "photophornt",
+            storageBucket: "photophornt.firebasestorage.app",
+            messagingSenderId: "488339432341",
+            appId: "1:488339432341:web:e3e4184149a38583340c9c"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Mohit's Personal Free ImgBB Key
+        const IMGBB_API_KEY = "026a544da4d427ff39f241d03b2a8f5f"; 
+
+        function switchTab(tab) {
+            if(tab === 'upload') {
+                document.getElementById('uploadTab').classList.remove('hidden');
+                document.getElementById('manageTab').classList.add('hidden');
+                document.getElementById('tabUploadBtn').className = "px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white transition";
+                document.getElementById('tabManageBtn').className = "px-4 py-2 rounded-xl text-xs font-bold text-gray-400 bg-[#0f111a] hover:text-white transition";
+            } else {
+                document.getElementById('uploadTab').classList.add('hidden');
+                document.getElementById('manageTab').classList.remove('hidden');
+                document.getElementById('tabManageBtn').className = "px-4 py-2 rounded-xl text-xs font-bold bg-purple-600 text-white transition";
+                document.getElementById('tabUploadBtn').className = "px-4 py-2 rounded-xl text-xs font-bold text-gray-400 bg-[#0f111a] hover:text-white transition";
+            }
+        }
+
+        async function uploadPromptFree(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn');
+            btn.disabled = true; 
+            btn.innerText = "Uploading Image (Free Server)...";
+
+            const file = document.getElementById('photo').files[0];
+            const title = document.getElementById('title').value;
+            const category = document.getElementById('category').value;
+            const aiModel = document.getElementById('aiModel').value;
+            const aspectRatio = document.getElementById('aspectRatio').value;
+            const promptText = document.getElementById('promptText').value;
+
+            try {
+                const formData = new FormData();
+                formData.append('image', file);
+
+                const imgResponse = await fetch(`https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const imgData = await imgResponse.json();
+
+                if(!imgData.success) throw new Error("Image upload failed");
+
+                const downloadUrl = imgData.data.url;
+
+                await db.collection("prompts").add({
+                    title, 
+                    category, 
+                    aiModel, 
+                    aspectRatio, 
+                    promptText, 
+                    imageUrl: downloadUrl,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert("Successfully Uploaded Live!");
+                document.getElementById('title').value = '';
+                document.getElementById('promptText').value = '';
+                document.getElementById('photo').value = '';
+            } catch(err) {
+                alert("Upload failed: " + err.message);
+            } finally {
+                btn.disabled = false; 
+                btn.innerText = "Publish Prompt";
+            }
+        }
+
+        function fetchAdminPrompts() {
+            db.collection("prompts").orderBy("createdAt", "desc").onSnapshot(snapshot => {
+                let list = [];
+                snapshot.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
+                document.getElementById('totalCount').innerText = list.length;
+                
+                const grid = document.getElementById('manageGrid');
+                if(!list.length) {
+                    grid.innerHTML = `<div class="col-span-full py-8 text-center text-xs text-gray-500">No prompts found.</div>`;
+                    return;
+                }
+
+                grid.innerHTML = list.map(p => `
+                    <div class="bg-[#0f111a] border border-gray-800 rounded-2xl p-3 flex items-center justify-between space-x-3">
+                        <div class="flex items-center space-x-3 overflow-hidden">
+                            <img src="${p.imageUrl}" class="w-12 h-12 rounded-xl object-cover border border-gray-800">
+                            <div class="overflow-hidden">
+                                <h4 class="font-bold text-xs text-white truncate">${p.title}</h4>
+                                <p class="text-[10px] text-purple-400 truncate">${p.category} • ${p.aiModel || 'AI'}</p>
+                            </div>
+                        </div>
+                        <button onclick="deletePrompt('${p.id}')" class="danger-btn text-white p-2.5 rounded-xl text-xs font-bold shrink-0 hover:opacity-90">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `).join('');
+            });
+        }
+
+        async function deletePrompt(id) {
+            if(confirm("Delete this prompt permanently?")) {
+                await db.collection("prompts").doc(id).delete();
+                alert("Prompt Deleted!");
+            }
+        }
+
+        window.onload = fetchAdminPrompts;
+    </script>
+</body>
+</html>
+
