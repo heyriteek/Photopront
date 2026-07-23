@@ -54,11 +54,7 @@
             border-color: #8b5cf6;
             box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
         }
-        
-        /* Smooth Toast Slide Transition */
-        .toast-popup {
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        }
+        .toast-popup { transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
     </style>
 
     <!-- Firebase CDN SDKs -->
@@ -67,7 +63,7 @@
 </head>
 <body class="p-3 sm:p-6 space-y-6 antialiased selection:bg-purple-600 selection:text-white relative">
 
-    <!-- PRO-LEVEL SLEEK TOAST NOTIFICATION -->
+    <!-- SLEEK TOAST NOTIFICATION -->
     <div id="toast" class="toast-popup fixed bottom-8 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none translate-y-10 flex items-center gap-3 bg-[#0c0e18]/90 backdrop-blur-2xl border border-purple-500/30 px-4 py-3 rounded-full shadow-[0_10px_30px_rgba(139,92,246,0.3)] min-w-[280px] max-w-xs">
         <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center shrink-0 shadow-md">
             <i class="fa-solid fa-check text-white text-xs"></i>
@@ -78,7 +74,7 @@
         </div>
     </div>
 
-    <!-- TOP SEARCH & TELEGRAM REQUEST BAR -->
+    <!-- SEARCH & TELEGRAM REQUEST BAR -->
     <section class="max-w-6xl mx-auto space-y-4 pt-1">
         <div class="flex items-center gap-2">
             <div class="relative flex-1">
@@ -106,7 +102,7 @@
                 </span>
                 <h2 class="text-xl sm:text-2xl font-black text-white leading-tight" id="spotlightTitle">Explore Visual Prompts</h2>
                 <p class="text-xs text-gray-400 line-clamp-2 leading-relaxed" id="spotlightDesc">Copy production-ready prompts tested for Midjourney v6 & DALL-E 3.</p>
-                <button onclick="copySpotlight()" id="spotlightCopyBtn" class="gradient-btn text-white px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center space-x-2 shadow-md">
+                <button id="spotlightCopyBtn" class="gradient-btn text-white px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center space-x-2 shadow-md">
                     <i class="fa-regular fa-copy"></i>
                     <span>Copy Spotlight Prompt</span>
                 </button>
@@ -209,6 +205,13 @@
                     <div class="relative aspect-[3/4] bg-black overflow-hidden">
                         <img src="${p.imageUrl}" class="w-full h-full object-cover">
                         <span class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-lg text-[9px] text-purple-300 border border-purple-500/20 font-mono font-bold">${p.aspectRatio || '9:16'}</span>
+                        
+                        <!-- Like Button -->
+                        <button onclick="event.stopPropagation(); likePrompt('${p.id}')" class="absolute top-2 left-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg text-[10px] text-rose-400 border border-rose-500/20 font-bold flex items-center space-x-1">
+                            <i class="fa-solid fa-heart text-rose-500"></i>
+                            <span>${p.likes || 0}</span>
+                        </button>
+
                         <button onclick="event.stopPropagation(); copyText('${encodeURIComponent(p.promptText)}')" class="absolute bottom-2 right-2 px-2.5 py-1.5 rounded-xl gradient-btn text-white text-[10px] font-bold flex items-center space-x-1 shadow-lg">
                             <i class="fa-regular fa-copy"></i>
                             <span>Copy</span>
@@ -234,13 +237,21 @@
             }
             grid.innerHTML = list.map(createCard).join('');
 
-            if(list.length > 0) {
-                const topP = list[0];
-                document.getElementById('spotlightTitle').innerText = topP.title;
-                document.getElementById('spotlightDesc').innerText = topP.promptText;
-                document.getElementById('spotlightImg').src = topP.imageUrl;
-                document.getElementById('spotlightCopyBtn').setAttribute('onclick', `copyText('${encodeURIComponent(topP.promptText)}')`);
+            const spotlightP = list.find(p => p.isSpotlight) || list[0];
+            if(spotlightP) {
+                document.getElementById('spotlightTitle').innerText = spotlightP.title;
+                document.getElementById('spotlightDesc').innerText = spotlightP.promptText;
+                document.getElementById('spotlightImg').src = spotlightP.imageUrl;
+                document.getElementById('spotlightCopyBtn').setAttribute('onclick', `copyText('${encodeURIComponent(spotlightP.promptText)}')`);
             }
+        }
+
+        async function likePrompt(id) {
+            const docRef = db.collection("prompts").doc(id);
+            await docRef.update({
+                likes: firebase.firestore.FieldValue.increment(1)
+            });
+            showToast("❤️ Liked!");
         }
 
         function handleSearch() {
@@ -296,9 +307,14 @@
                     <div class="bg-[#05060a] p-3 rounded-xl border border-darkborder text-xs text-gray-300 font-mono select-all leading-relaxed">
                         ${p.promptText}
                     </div>
-                    <button onclick="copyText('${encodeURIComponent(p.promptText)}')" class="w-full gradient-btn text-white py-3 rounded-xl text-xs font-bold shadow-lg">
-                        <i class="fa-regular fa-copy mr-2"></i>Copy Full Prompt
-                    </button>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="copyText('${encodeURIComponent(p.promptText)}')" class="gradient-btn text-white py-3 rounded-xl text-xs font-bold shadow-lg">
+                            <i class="fa-regular fa-copy mr-1"></i>Copy
+                        </button>
+                        <a href="https://chatgpt.com" target="_blank" class="bg-emerald-700 hover:bg-emerald-600 text-white py-3 rounded-xl text-xs font-bold text-center flex items-center justify-center shadow-lg">
+                            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Open ChatGPT
+                        </a>
+                    </div>
                 </div>
             `;
             document.getElementById('detailModal').classList.remove('hidden');
