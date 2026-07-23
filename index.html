@@ -89,6 +89,7 @@
             </button>
         </div>
 
+        <!-- CATEGORIES WITH FAVORITES TAB -->
         <div class="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none" id="categoryContainer"></div>
     </section>
 
@@ -174,7 +175,16 @@
 
         let allPrompts = [];
         let selectedCategory = 'All';
-        const categories = ['All', 'Photo Prompt', 'Anime Prompt', 'Wallpaper', 'UI Design', 'Cyberpunk', 'Cinematic', '3D Render', 'Logo Prompt'];
+        const categories = ['All', '❤️ My Favorites', 'Photo Prompt', 'Anime Prompt', 'Wallpaper', 'UI Design', 'Cyberpunk', 'Cinematic', '3D Render', 'Logo Prompt'];
+
+        // Get saved favorite prompt IDs from LocalStorage
+        function getFavList() {
+            return JSON.parse(localStorage.getItem('my_favorite_prompts') || '[]');
+        }
+
+        function saveFavList(list) {
+            localStorage.setItem('my_favorite_prompts', JSON.stringify(list));
+        }
 
         let toastTimer;
         function showToast(text) {
@@ -200,15 +210,18 @@
         }
 
         function createCard(p) {
+            const favs = getFavList();
+            const isFav = favs.includes(p.id);
+
             return `
                 <div onclick="openDetail('${p.id}')" class="glass-card rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-between transition duration-300">
                     <div class="relative aspect-[3/4] bg-black overflow-hidden">
                         <img src="${p.imageUrl}" class="w-full h-full object-cover">
                         <span class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-lg text-[9px] text-purple-300 border border-purple-500/20 font-mono font-bold">${p.aspectRatio || '9:16'}</span>
                         
-                        <!-- Like Button -->
-                        <button onclick="event.stopPropagation(); likePrompt('${p.id}')" class="absolute top-2 left-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg text-[10px] text-rose-400 border border-rose-500/20 font-bold flex items-center space-x-1">
-                            <i class="fa-solid fa-heart text-rose-500"></i>
+                        <!-- Heart / Favorite Button -->
+                        <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2 left-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg text-[10px] ${isFav ? 'text-rose-500 border-rose-500/50 bg-rose-950/40' : 'text-rose-400 border-rose-500/20'} border font-bold flex items-center space-x-1 shadow-md">
+                            <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart text-rose-500"></i>
                             <span>${p.likes || 0}</span>
                         </button>
 
@@ -246,12 +259,33 @@
             }
         }
 
-        async function likePrompt(id) {
+        // Toggle Favorite and Save to My Favorites
+        async function toggleFavorite(id) {
+            let favs = getFavList();
             const docRef = db.collection("prompts").doc(id);
-            await docRef.update({
-                likes: firebase.firestore.FieldValue.increment(1)
-            });
-            showToast("❤️ Liked!");
+
+            if(favs.includes(id)) {
+                // Remove from Favorites
+                favs = favs.filter(favId => favId !== id);
+                saveFavList(favs);
+                await docRef.update({ likes: firebase.firestore.FieldValue.increment(-1) });
+                showToast("Removed from My Favorites");
+            } else {
+                // Add to Favorites
+                favs.push(id);
+                saveFavList(favs);
+                await docRef.update({ likes: firebase.firestore.FieldValue.increment(1) });
+                showToast("❤️ Added to My Favorites!");
+            }
+
+            // Re-render based on current selected tab
+            if(selectedCategory === '❤️ My Favorites') {
+                renderGrid(allPrompts.filter(p => favs.includes(p.id)));
+            } else if(selectedCategory === 'All') {
+                renderGrid(allPrompts);
+            } else {
+                renderGrid(allPrompts.filter(p => p.category === selectedCategory));
+            }
         }
 
         function handleSearch() {
@@ -268,8 +302,14 @@
         function filterCategory(cat) {
             selectedCategory = cat;
             renderCategories();
-            if(cat === 'All') renderGrid(allPrompts);
-            else renderGrid(allPrompts.filter(p => p.category === cat));
+            if(cat === 'All') {
+                renderGrid(allPrompts);
+            } else if(cat === '❤️ My Favorites') {
+                const favs = getFavList();
+                renderGrid(allPrompts.filter(p => favs.includes(p.id)));
+            } else {
+                renderGrid(allPrompts.filter(p => p.category === cat));
+            }
         }
 
         function fetchPrompts() {
@@ -277,7 +317,15 @@
                 if(!snapshot.empty) {
                     allPrompts = [];
                     snapshot.forEach(doc => allPrompts.push({ id: doc.id, ...doc.data() }));
-                    renderGrid(allPrompts);
+                    
+                    if(selectedCategory === '❤️ My Favorites') {
+                        const favs = getFavList();
+                        renderGrid(allPrompts.filter(p => favs.includes(p.id)));
+                    } else if(selectedCategory === 'All') {
+                        renderGrid(allPrompts);
+                    } else {
+                        renderGrid(allPrompts.filter(p => p.category === selectedCategory));
+                    }
                 }
             });
         }
