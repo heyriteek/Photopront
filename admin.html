@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prompt Gallery - Fast Admin Panel</title>
+    <title>Prompt Gallery - Master Admin Panel</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@
             100% { background-position: 100% 50%; }
         }
     </style>
-    <!-- Firebase SDK (Firestore Only) -->
+    <!-- Firebase SDK (Firestore) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 </head>
@@ -33,7 +33,7 @@
     <div class="flex items-center justify-between border-b border-gray-800 pb-4">
         <div>
             <h1 class="text-xl font-extrabold text-white">Master Admin Panel</h1>
-            <p class="text-xs text-purple-400 font-semibold">Fast Upload Engine with Live Progress</p>
+            <p class="text-xs text-purple-400 font-semibold">Fast Upload Engine with Debugging</p>
         </div>
         <span class="bg-emerald-950 text-emerald-400 border border-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-2"></span>Connected
@@ -106,7 +106,7 @@
                 <textarea id="promptText" rows="4" placeholder="Enter complete prompt string here..." required class="w-full bg-[#06070a] border border-gray-800 text-xs text-white font-mono rounded-xl p-3 focus:outline-none focus:border-purple-500"></textarea>
             </div>
 
-            <!-- LIVE PERCENTAGE PROGRESS BAR (ANIMATED) -->
+            <!-- LIVE PERCENTAGE PROGRESS BAR -->
             <div id="progressBox" class="hidden space-y-2 p-3 bg-[#06070a] rounded-2xl border border-purple-900/50">
                 <div class="flex items-center justify-between text-xs font-bold">
                     <span class="text-purple-400 flex items-center space-x-2">
@@ -132,7 +132,7 @@
     </div>
 
     <script>
-        // Firebase Setup
+        // Firebase Configuration
         const firebaseConfig = {
             apiKey: "AIzaSyBsQ0amyFstC0BNIaw8kx_LvZCkufxvFlw",
             authDomain: "photophornt.firebaseapp.com",
@@ -162,7 +162,6 @@
             }
         }
 
-        // Live Percentage Upload with XMLHttpRequest
         function uploadPromptWithProgress(e) {
             e.preventDefault();
             
@@ -195,54 +194,56 @@
             const xhr = new XMLHttpRequest();
             xhr.open('POST', `https://api.imgbb.com/1/upload?key=${IMGBB_API_KEY}`, true);
 
-            // Track Realtime % Progress
             xhr.upload.onprogress = function(e) {
                 if (e.lengthComputable) {
                     const percentComplete = Math.round((e.loaded / e.total) * 100);
                     progressBar.style.width = percentComplete + '%';
                     progressPercent.innerText = percentComplete + '%';
                     if(percentComplete === 100) {
-                        progressStatusText.innerText = "Saving to Database...";
+                        progressStatusText.innerText = "Saving to Firebase Database...";
                     }
                 }
             };
 
             xhr.onload = async function() {
-                if (xhr.status === 200) {
-                    const response = JSON.parse(xhr.responseText);
-                    if (response.success) {
-                        const downloadUrl = response.data.url;
+                try {
+                    if (xhr.status === 200) {
+                        const response = JSON.parse(xhr.responseText);
+                        if (response.success) {
+                            const downloadUrl = response.data.url;
 
-                        // Save in Firestore Database
-                        await db.collection("prompts").add({
-                            title,
-                            category,
-                            aiModel,
-                            aspectRatio,
-                            promptText,
-                            imageUrl: downloadUrl,
-                            createdAt: firebase.firestore.FieldValue.serverTimestamp()
-                        });
+                            // Save to Firestore with Try Catch
+                            await db.collection("prompts").add({
+                                title: title,
+                                category: category,
+                                aiModel: aiModel,
+                                aspectRatio: aspectRatio,
+                                promptText: promptText,
+                                imageUrl: downloadUrl,
+                                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                            });
 
-                        alert("🚀 Prompt Successfully Uploaded Live!");
-                        document.getElementById('title').value = '';
-                        document.getElementById('promptText').value = '';
-                        document.getElementById('photo').value = '';
+                            alert("🚀 Prompt Uploaded Successfully!");
+                            document.getElementById('title').value = '';
+                            document.getElementById('promptText').value = '';
+                            document.getElementById('photo').value = '';
+                        } else {
+                            alert("ImgBB Upload Failed!");
+                        }
                     } else {
-                        alert("Image Upload Failed! Try again.");
+                        alert("ImgBB Error: " + xhr.statusText);
                     }
-                } else {
-                    alert("Error: " + xhr.statusText);
+                } catch(err) {
+                    alert("Firestore Database Error: " + err.message + "\n\n(Dhyan dein: Firebase Console me Cloud Firestore Rules 'allow read, write: if true;' hone chahiye!)");
+                } finally {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-50');
+                    progressBox.classList.add('hidden');
                 }
-
-                // Reset UI
-                btn.disabled = false;
-                btn.classList.remove('opacity-50');
-                progressBox.classList.add('hidden');
             };
 
             xhr.onerror = function() {
-                alert("Network Error! Check connection.");
+                alert("Network Error during image upload!");
                 btn.disabled = false;
                 btn.classList.remove('opacity-50');
                 progressBox.classList.add('hidden');
