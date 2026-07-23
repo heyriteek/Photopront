@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Gallery - Premium Experience</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#05060a',
+                        darkcard: '#0c0e18',
+                        darkborder: '#181c2e'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome Icons & Google Fonts -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            background-color: #05060a; 
+            color: #f1f5f9; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 4px; height: 4px; }
+        ::-webkit-scrollbar-track { background: #05060a; }
+        ::-webkit-scrollbar-thumb { background: #181c2e; border-radius: 10px; }
+
+        .neon-purple-glow { box-shadow: 0 0 35px -5px rgba(139, 92, 246, 0.35); }
+        .gradient-btn { background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); }
+        .gradient-btn:active { transform: scale(0.97); }
+        .glass-card {
+            background: rgba(12, 14, 24, 0.7);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .glass-card:hover {
+            border-color: rgba(139, 92, 246, 0.5);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px -10px rgba(139, 92, 246, 0.25);
+        }
+        .active-pill {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.25) 0%, rgba(99, 102, 241, 0.25) 100%);
+            color: #c084fc;
+            border-color: #8b5cf6;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
+        }
+    </style>
+
+    <!-- Firebase SDK (Firestore) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="p-3 sm:p-6 space-y-6 antialiased selection:bg-purple-600 selection:text-white">
+
+    <!-- TOP CLEAN SEARCH & TELEGRAM REQUEST BAR -->
+    <section class="max-w-6xl mx-auto space-y-4 pt-1">
+        <div class="flex items-center gap-2">
+            <!-- Search Bar -->
+            <div class="relative flex-1">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-purple-400 text-sm"></i>
+                <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Search 8K prompts, anime, wallpapers..." 
+                    class="w-full bg-[#0c0e18] border border-darkborder focus:border-purple-500 text-xs sm:text-sm text-white placeholder-gray-500 pl-11 pr-4 py-3.5 rounded-2xl focus:outline-none shadow-xl transition">
+            </div>
+            
+            <!-- Telegram Request Prompt Button -->
+            <button onclick="openTelegramModal()" class="gradient-btn text-white px-4 py-3.5 rounded-2xl text-xs font-bold shrink-0 flex items-center space-x-2 shadow-lg shadow-purple-950/50">
+                <i class="fa-brands fa-telegram text-base text-sky-300"></i>
+                <span class="hidden sm:inline">Request Prompt</span>
+            </button>
+        </div>
+
+        <!-- CATEGORIES SCROLLABLE PILLS -->
+        <div class="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none" id="categoryContainer"></div>
+    </section>
+
+    <!-- TRENDING SPOTLIGHT BANNER -->
+    <section class="max-w-6xl mx-auto hidden sm:block" id="spotlightSection">
+        <div class="relative rounded-3xl bg-gradient-to-r from-purple-950/40 via-[#0c0e18] to-blue-950/40 border border-purple-900/40 p-5 sm:p-6 overflow-hidden flex items-center justify-between gap-6 neon-purple-glow">
+            <div class="space-y-3 max-w-lg">
+                <span class="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-widest inline-flex items-center space-x-1.5">
+                    <i class="fa-solid fa-fire text-amber-400 animate-pulse"></i>
+                    <span>Trending Spotlight</span>
+                </span>
+                <h2 class="text-xl sm:text-2xl font-black text-white leading-tight" id="spotlightTitle">Explore Visual Prompts</h2>
+                <p class="text-xs text-gray-400 line-clamp-2 leading-relaxed" id="spotlightDesc">Copy production-ready prompts tested for Midjourney v6 & DALL-E 3.</p>
+                <button onclick="copySpotlight()" id="spotlightCopyBtn" class="gradient-btn text-white px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center space-x-2 shadow-md">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Copy Spotlight Prompt</span>
+                </button>
+            </div>
+            <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl overflow-hidden border-2 border-purple-500/50 shrink-0 shadow-2xl relative group">
+                <img id="spotlightImg" src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?q=80&w=600" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+            </div>
+        </div>
+    </section>
+
+    <!-- PROMPTS GRID -->
+    <main class="max-w-6xl mx-auto space-y-4">
+        <div class="flex items-center justify-between px-1">
+            <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-500 animate-ping"></span>
+                <span class="text-xs font-extrabold text-white uppercase tracking-wider" id="resultStats">All Prompts</span>
+            </div>
+            <span class="text-[11px] text-gray-500 font-medium">Click card to copy/expand</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4.5" id="promptsGrid"></div>
+    </main>
+
+    <!-- TELEGRAM REQUEST MODAL -->
+    <div id="telegramModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="bg-[#0c0e18] border border-darkborder rounded-3xl max-w-sm w-full p-6 space-y-4 relative shadow-2xl">
+            <button onclick="closeTelegramModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <div class="text-center space-y-2">
+                <div class="w-12 h-12 rounded-2xl bg-sky-950/80 text-sky-400 border border-sky-800/50 flex items-center justify-center text-2xl mx-auto shadow-lg">
+                    <i class="fa-brands fa-telegram"></i>
+                </div>
+                <h3 class="font-black text-white text-base">Request Custom Prompt</h3>
+                <p class="text-xs text-gray-400 leading-relaxed">Kaisa prompt chahiye likhein. Direct Telegram (`@StudyBookSupport`) par message jayega!</p>
+            </div>
+
+            <div class="space-y-3 pt-1">
+                <input type="text" id="reqName" placeholder="Aapka Naam" class="w-full bg-[#05060a] border border-darkborder rounded-xl p-3 text-xs text-white focus:outline-none focus:border-purple-500">
+                <textarea id="reqDesc" rows="3" placeholder="Photo/Prompt ki details likhein..." class="w-full bg-[#05060a] border border-darkborder rounded-xl p-3 text-xs text-white focus:outline-none focus:border-purple-500"></textarea>
+                <button onclick="sendTelegramRequest()" class="w-full bg-sky-600 hover:bg-sky-500 text-white py-3 rounded-xl text-xs font-bold shadow-lg flex items-center justify-center space-x-2 transition">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>Send Request</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PROMPT DETAIL MODAL -->
+    <div id="detailModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+        <div class="bg-[#0c0e18] border border-darkborder rounded-3xl max-w-md w-full p-5 space-y-4 relative shadow-2xl">
+            <button onclick="closeDetailModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBsQ0amyFstC0BNIaw8kx_LvZCkufxvFlw",
+            authDomain: "photophornt.firebaseapp.com",
+            projectId: "photophornt",
+            storageBucket: "photophornt.firebasestorage.app",
+            messagingSenderId: "488339432341",
+            appId: "1:488339432341:web:e3e4184149a38583340c9c"
+        };
+
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let allPrompts = [];
+        let selectedCategory = 'All';
+        const categories = ['All', 'Photo Prompt', 'Anime Prompt', 'Wallpaper', 'UI Design', 'Cyberpunk', 'Cinematic', '3D Render', 'Logo Prompt'];
+
+        function renderCategories() {
+            document.getElementById('categoryContainer').innerHTML = categories.map(cat => `
+                <button onclick="filterCategory('${cat}')" class="px-4 py-2 rounded-2xl border border-darkborder text-xs font-semibold whitespace-nowrap transition ${selectedCategory === cat ? 'active-pill' : 'text-gray-400 bg-[#0c0e18] hover:text-white'}">
+                    ${cat}
+                </button>
+            `).join('');
+        }
+
+        function createCard(p) {
+            return `
+                <div onclick="openDetail('${p.id}')" class="glass-card rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-between transition duration-300">
+                    <div class="relative aspect-[3/4] bg-black overflow-hidden">
+                        <img src="${p.imageUrl}" class="w-full h-full object-cover">
+                        <span class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-lg text-[9px] text-purple-300 border border-purple-500/20 font-mono font-bold">${p.aspectRatio || '9:16'}</span>
+                        <button onclick="event.stopPropagation(); copyText('${encodeURIComponent(p.promptText)}')" class="absolute bottom-2 right-2 px-2.5 py-1.5 rounded-xl gradient-btn text-white text-[10px] font-bold flex items-center space-x-1 shadow-lg">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copy</span>
+                        </button>
+                    </div>
+                    <div class="p-3 space-y-1 bg-[#0c0e18]">
+                        <h3 class="font-extrabold text-xs text-white truncate">${p.title}</h3>
+                        <div class="flex items-center justify-between text-[10px] text-purple-400 font-medium">
+                            <span>${p.aiModel || 'Midjourney'}</span>
+                            <span class="text-gray-500">${p.category}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGrid(list) {
+            document.getElementById('resultStats').innerText = `Showing ${list.length} Prompts`;
+            const grid = document.getElementById('promptsGrid');
+            if(!list.length) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-gray-500 text-xs">Koi prompt nahi mila.</div>`;
+                return;
+            }
+            grid.innerHTML = list.map(createCard).join('');
+
+            if(list.length > 0) {
+                const topP = list[0];
+                document.getElementById('spotlightTitle').innerText = topP.title;
+                document.getElementById('spotlightDesc').innerText = topP.promptText;
+                document.getElementById('spotlightImg').src = topP.imageUrl;
+                document.getElementById('spotlightCopyBtn').setAttribute('onclick', `copyText('${encodeURIComponent(topP.promptText)}')`);
+            }
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allPrompts.filter(p => 
+                p.title.toLowerCase().includes(query) || 
+                p.promptText.toLowerCase().includes(query) ||
+                p.category.toLowerCase().includes(query) ||
+                (p.aiModel && p.aiModel.toLowerCase().includes(query))
+            );
+            renderGrid(filtered);
+        }
+
+        function filterCategory(cat) {
+            selectedCategory = cat;
+            renderCategories();
+            if(cat === 'All') renderGrid(allPrompts);
+            else renderGrid(allPrompts.filter(p => p.category === cat));
+        }
+
+        function fetchPrompts() {
+            db.collection("prompts").orderBy("createdAt", "desc").onSnapshot(snapshot => {
+                if(!snapshot.empty) {
+                    allPrompts = [];
+                    snapshot.forEach(doc => allPrompts.push({ id: doc.id, ...doc.data() }));
+                    renderGrid(allPrompts);
+                }
+            });
+        }
+
+        function copyText(encoded) {
+            navigator.clipboard.writeText(decodeURIComponent(encoded)).then(() => alert("Prompt Copied!"));
+        }
+
+        function openDetail(id) {
+            const p = allPrompts.find(item => item.id === id);
+            if(!p) return;
+            document.getElementById('modalBody').innerHTML = `
+                <div class="space-y-4">
+                    <div class="rounded-2xl overflow-hidden max-h-64 bg-black border border-darkborder flex items-center justify-center">
+                        <img src="${p.imageUrl}" class="w-full h-full object-contain">
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold text-white">${p.title}</h2>
+                        <div class="flex space-x-2 mt-1.5 text-[10px]">
+                            <span class="bg-purple-950 text-purple-300 border border-purple-800/60 px-2.5 py-0.5 rounded-lg font-semibold">${p.category}</span>
+                            <span class="bg-blue-950 text-blue-300 border border-blue-800/60 px-2.5 py-0.5 rounded-lg font-semibold">${p.aiModel || 'AI Model'}</span>
+                            <span class="bg-emerald-950 text-emerald-300 border border-emerald-800/60 px-2.5 py-0.5 rounded-lg font-semibold">${p.aspectRatio || 'Ratio'}</span>
+                        </div>
+                    </div>
+                    <div class="bg-[#05060a] p-3 rounded-xl border border-darkborder text-xs text-gray-300 font-mono select-all leading-relaxed">
+                        ${p.promptText}
+                    </div>
+                    <button onclick="copyText('${encodeURIComponent(p.promptText)}')" class="w-full gradient-btn text-white py-3 rounded-xl text-xs font-bold shadow-lg">
+                        <i class="fa-regular fa-copy mr-2"></i>Copy Full Prompt
+                    </button>
+                </div>
+            `;
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); }
+        function openTelegramModal() { document.getElementById('telegramModal').classList.remove('hidden'); }
+        function closeTelegramModal() { document.getElementById('telegramModal').classList.add('hidden'); }
+
+        function sendTelegramRequest() {
+            const name = document.getElementById('reqName').value;
+            const desc = document.getElementById('reqDesc').value;
+            if(!desc) { alert("Please enter description"); return; }
+
+            const msg = `Hello Admin, I have a Prompt Request!\n\nName: ${name || 'User'}\nRequest Details: ${desc}`;
+            const telegramUrl = `https://t.me/StudyBookSupport?text=${encodeURIComponent(msg)}`;
+            window.open(telegramUrl, '_blank');
+            closeTelegramModal();
+        }
+
+        window.onload = () => {
+            renderCategories();
+            fetchPrompts();
+        };
+    </script>
+</body>
+</html>
+
