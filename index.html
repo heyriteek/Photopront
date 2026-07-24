@@ -2,8 +2,8 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prompt Gallery - Premium Experience</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Prompt Gallery</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -24,35 +24,37 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
+        * {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .selectable-text {
+            -webkit-user-select: text !important;
+            user-select: text !important;
+        }
         body { 
             background-color: #05060a; 
             color: #f1f5f9; 
             font-family: 'Plus Jakarta Sans', sans-serif; 
             -webkit-tap-highlight-color: transparent;
+            padding-bottom: 75px; 
         }
-        ::-webkit-scrollbar { width: 4px; height: 4px; }
-        ::-webkit-scrollbar-track { background: #05060a; }
-        ::-webkit-scrollbar-thumb { background: #181c2e; border-radius: 10px; }
+        ::-webkit-scrollbar { width: 0px; height: 0px; }
 
-        .neon-purple-glow { box-shadow: 0 0 35px -5px rgba(139, 92, 246, 0.35); }
         .gradient-btn { background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%); }
-        .gradient-btn:active { transform: scale(0.97); }
+        .gradient-btn:active { transform: scale(0.95); }
+        
         .glass-card {
-            background: rgba(12, 14, 24, 0.7);
+            background: rgba(12, 14, 24, 0.75);
             backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, 0.06);
-            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .glass-card:hover {
-            border-color: rgba(139, 92, 246, 0.5);
-            transform: translateY(-4px);
-            box-shadow: 0 12px 30px -10px rgba(139, 92, 246, 0.25);
-        }
+        .glass-card:active { transform: scale(0.98); }
         .active-pill {
-            background: linear-gradient(135deg, rgba(139, 92, 246, 0.25) 0%, rgba(99, 102, 241, 0.25) 100%);
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.3) 0%, rgba(99, 102, 241, 0.3) 100%);
             color: #c084fc;
             border-color: #8b5cf6;
-            box-shadow: 0 0 15px rgba(139, 92, 246, 0.3);
         }
         .toast-popup { transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
     </style>
@@ -61,88 +63,125 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 </head>
-<body class="p-3 sm:p-6 space-y-6 antialiased selection:bg-purple-600 selection:text-white relative">
+<body class="p-3 sm:p-5 space-y-5 antialiased relative">
 
-    <!-- SLEEK TOAST NOTIFICATION -->
-    <div id="toast" class="toast-popup fixed bottom-8 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none translate-y-10 flex items-center gap-3 bg-[#0c0e18]/90 backdrop-blur-2xl border border-purple-500/30 px-4 py-3 rounded-full shadow-[0_10px_30px_rgba(139,92,246,0.3)] min-w-[280px] max-w-xs">
-        <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center shrink-0 shadow-md">
+    <!-- FULLSCREEN MAINTENANCE LOCK SCREEN -->
+    <div id="maintenanceScreen" class="fixed inset-0 z-[100] bg-[#05060a] flex flex-col items-center justify-center p-6 text-center space-y-6 hidden select-none">
+        <div class="relative flex items-center justify-center">
+            <div class="w-24 h-24 rounded-3xl bg-purple-950/40 border border-purple-500/30 flex items-center justify-center text-purple-400 text-4xl shadow-2xl shadow-purple-950/80">
+                <i class="fa-solid fa-compass-drafting animate-spin" style="animation-duration: 8s;"></i>
+            </div>
+            <div class="absolute -bottom-2 -right-2 w-10 h-10 rounded-2xl bg-amber-500 text-black flex items-center justify-center text-lg shadow-lg font-bold border-2 border-[#05060a]">
+                <i class="fa-solid fa-wrench"></i>
+            </div>
+        </div>
+
+        <div class="space-y-2 max-w-xs">
+            <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-wider inline-block">
+                ⚡ App Under Maintenance
+            </span>
+            <h2 class="text-xl font-black text-white" id="maintHeading">Hello User!</h2>
+            <p class="text-xs text-gray-400 leading-relaxed font-medium" id="maintText">Abhi kam chal rha hye. Kripya thodi der baad dekhein!</p>
+        </div>
+
+        <div class="bg-[#0c0e18] border border-darkborder p-4 rounded-2xl max-w-xs w-full flex items-center justify-center space-x-3 shadow-lg">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
+            <p class="text-[11px] text-gray-300 font-semibold">Updating prompts & features...</p>
+        </div>
+    </div>
+
+    <!-- SLEEK APP TOAST NOTIFICATION -->
+    <div id="toast" class="toast-popup fixed bottom-20 left-1/2 -translate-x-1/2 z-50 opacity-0 pointer-events-none translate-y-10 flex items-center gap-3 bg-[#0c0e18]/95 backdrop-blur-2xl border border-purple-500/30 px-4 py-3 rounded-full shadow-2xl min-w-[260px]">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center shrink-0">
             <i class="fa-solid fa-check text-white text-xs"></i>
         </div>
         <div class="flex-1 overflow-hidden">
-            <p class="text-xs font-black text-white tracking-wide" id="toastMsg">Prompt Copied!</p>
+            <p class="text-xs font-black text-white" id="toastMsg">Prompt Copied!</p>
             <p class="text-[10px] text-purple-300/80 truncate">Ready to paste in AI generator 🚀</p>
         </div>
     </div>
 
-    <!-- SEARCH & TELEGRAM REQUEST BAR -->
-    <section class="max-w-6xl mx-auto space-y-4 pt-1">
-        <div class="flex items-center gap-2">
-            <div class="relative flex-1">
-                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-purple-400 text-sm"></i>
-                <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Search prompts, anime, wallpapers..." 
-                    class="w-full bg-[#0c0e18] border border-darkborder focus:border-purple-500 text-xs sm:text-sm text-white placeholder-gray-500 pl-11 pr-4 py-3.5 rounded-2xl focus:outline-none shadow-xl transition">
-            </div>
-            
-            <button onclick="openTelegramModal()" class="gradient-btn text-white px-4 py-3.5 rounded-2xl text-xs font-bold shrink-0 flex items-center space-x-2 shadow-lg shadow-purple-950/50">
-                <i class="fa-brands fa-telegram text-base text-sky-300"></i>
-                <span class="hidden sm:inline">Request Prompt</span>
-            </button>
+    <!-- SEARCH BAR -->
+    <section class="max-w-6xl mx-auto space-y-3 pt-1">
+        <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-purple-400 text-sm"></i>
+            <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Search prompts..." 
+                class="w-full bg-[#0c0e18] border border-darkborder focus:border-purple-500 text-xs text-white placeholder-gray-500 pl-11 pr-4 py-3.5 rounded-2xl focus:outline-none shadow-lg selectable-text">
         </div>
 
-        <!-- CATEGORIES WITH FAVORITES TAB -->
+        <!-- CATEGORIES -->
         <div class="flex items-center space-x-2 overflow-x-auto pb-1 scrollbar-none" id="categoryContainer"></div>
     </section>
 
     <!-- SPOTLIGHT HERO -->
-    <section class="max-w-6xl mx-auto hidden sm:block" id="spotlightSection">
-        <div class="relative rounded-3xl bg-gradient-to-r from-purple-950/40 via-[#0c0e18] to-blue-950/40 border border-purple-900/40 p-5 sm:p-6 overflow-hidden flex items-center justify-between gap-6 neon-purple-glow">
-            <div class="space-y-3 max-w-lg">
-                <span class="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-extrabold px-3 py-1 rounded-full uppercase tracking-widest inline-flex items-center space-x-1.5">
+    <section class="max-w-6xl mx-auto" id="spotlightSection">
+        <div class="relative rounded-3xl bg-gradient-to-r from-purple-950/40 via-[#0c0e18] to-blue-950/40 border border-purple-900/40 p-4 overflow-hidden flex items-center justify-between gap-4 shadow-xl">
+            <div class="space-y-2 max-w-xs">
+                <span class="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[9px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center space-x-1">
                     <i class="fa-solid fa-fire text-amber-400 animate-pulse"></i>
-                    <span>Trending Spotlight</span>
+                    <span>Spotlight</span>
                 </span>
-                <h2 class="text-xl sm:text-2xl font-black text-white leading-tight" id="spotlightTitle">Explore Visual Prompts</h2>
-                <p class="text-xs text-gray-400 line-clamp-2 leading-relaxed" id="spotlightDesc">Copy production-ready prompts tested for Midjourney v6 & DALL-E 3.</p>
-                <button id="spotlightCopyBtn" class="gradient-btn text-white px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center space-x-2 shadow-md">
-                    <i class="fa-regular fa-copy"></i>
-                    <span>Copy Spotlight Prompt</span>
-                </button>
+                <h2 class="text-sm font-black text-white leading-tight truncate" id="spotlightTitle">Explore Prompts</h2>
+                <div class="flex gap-2">
+                    <button id="spotlightCopyBtn" class="gradient-btn text-white px-3 py-1.5 rounded-xl text-[10px] font-bold inline-flex items-center space-x-1 shadow-md">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copy</span>
+                    </button>
+                    <button id="spotlightDlBtn" class="bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded-xl text-[10px] font-bold inline-flex items-center space-x-1 shadow-md">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Download</span>
+                    </button>
+                </div>
             </div>
-            <div class="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl overflow-hidden border-2 border-purple-500/50 shrink-0 shadow-2xl relative group">
-                <img id="spotlightImg" src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?q=80&w=600" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+            <div class="w-20 h-20 rounded-2xl overflow-hidden border border-purple-500/40 shrink-0 shadow-lg">
+                <img id="spotlightImg" src="https://images.unsplash.com/photo-1519501025264-65ba15a82390?q=80&w=300" class="w-full h-full object-cover">
             </div>
         </div>
     </section>
 
     <!-- PROMPTS GRID -->
-    <main class="max-w-6xl mx-auto space-y-4">
+    <main class="max-w-6xl mx-auto space-y-3">
         <div class="flex items-center justify-between px-1">
             <div class="flex items-center space-x-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-purple-500 animate-ping"></span>
-                <span class="text-xs font-extrabold text-white uppercase tracking-wider" id="resultStats">All Prompts</span>
+                <span class="w-2 h-2 rounded-full bg-purple-500 animate-ping"></span>
+                <span class="text-[11px] font-extrabold text-white uppercase tracking-wider" id="resultStats">All Prompts</span>
             </div>
-            <span class="text-[11px] text-gray-500 font-medium">Click card to copy/expand</span>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4.5" id="promptsGrid"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3" id="promptsGrid"></div>
     </main>
 
+    <!-- BOTTOM NAVIGATION BAR -->
+    <div class="fixed bottom-0 left-0 right-0 bg-[#0c0e18]/95 backdrop-blur-2xl border-t border-darkborder z-40 py-2.5 px-6 flex items-center justify-around shadow-2xl">
+        <button onclick="filterCategory('All')" class="flex flex-col items-center space-y-1 text-purple-400">
+            <i class="fa-solid fa-house text-base"></i>
+            <span class="text-[9px] font-bold">Home</span>
+        </button>
+        <button onclick="filterCategory('❤️ My Favorites')" class="flex flex-col items-center space-y-1 text-gray-400 hover:text-rose-400">
+            <i class="fa-solid fa-heart text-base"></i>
+            <span class="text-[9px] font-bold">Favorites</span>
+        </button>
+        <button onclick="openTelegramModal()" class="flex flex-col items-center space-y-1 text-gray-400 hover:text-sky-400">
+            <i class="fa-brands fa-telegram text-base"></i>
+            <span class="text-[9px] font-bold">Request</span>
+        </button>
+    </div>
+
     <!-- TELEGRAM REQUEST MODAL -->
-    <div id="telegramModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
-        <div class="bg-[#0c0e18] border border-darkborder rounded-3xl max-w-sm w-full p-6 space-y-4 relative shadow-2xl">
+    <div id="telegramModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+        <div class="bg-[#0c0e18] border-t sm:border border-darkborder rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 space-y-4 relative shadow-2xl">
             <button onclick="closeTelegramModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
-            <div class="text-center space-y-2">
-                <div class="w-12 h-12 rounded-2xl bg-sky-950/80 text-sky-400 border border-sky-800/50 flex items-center justify-center text-2xl mx-auto shadow-lg">
+            <div class="text-center space-y-1">
+                <div class="w-10 h-10 rounded-2xl bg-sky-950/80 text-sky-400 border border-sky-800/50 flex items-center justify-center text-xl mx-auto shadow-lg">
                     <i class="fa-brands fa-telegram"></i>
                 </div>
-                <h3 class="font-black text-white text-base">Request Custom Prompt</h3>
-                <p class="text-xs text-gray-400 leading-relaxed">Kaisa prompt chahiye likhein. Direct Telegram (`@StudyBookSupport`) par message jayega!</p>
+                <h3 class="font-black text-white text-sm">Request Custom Prompt</h3>
             </div>
 
-            <div class="space-y-3 pt-1">
-                <input type="text" id="reqName" placeholder="Aapka Naam" class="w-full bg-[#05060a] border border-darkborder rounded-xl p-3 text-xs text-white focus:outline-none focus:border-purple-500">
-                <textarea id="reqDesc" rows="3" placeholder="Photo/Prompt ki details likhein..." class="w-full bg-[#05060a] border border-darkborder rounded-xl p-3 text-xs text-white focus:outline-none focus:border-purple-500"></textarea>
-                <button onclick="sendTelegramRequest()" class="w-full bg-sky-600 hover:bg-sky-500 text-white py-3 rounded-xl text-xs font-bold shadow-lg flex items-center justify-center space-x-2 transition">
+            <div class="space-y-2.5 pt-1">
+                <input type="text" id="reqName" placeholder="Aapka Naam" class="w-full bg-[#05060a] border border-darkborder rounded-xl p-3 text-xs text-white focus:outline-none focus:border-purple-500 selectable-text">
+                <textarea id="reqDesc" rows="3" placeholder="Prompt details..." class="w-full bg-[#05060a] border border-darkborder rounded-xl p-3 text-xs text-white focus:outline-none focus:border-purple-500 selectable-text"></textarea>
+                <button onclick="sendTelegramRequest()" class="w-full bg-sky-600 text-white py-3 rounded-xl text-xs font-bold shadow-lg flex items-center justify-center space-x-2">
                     <i class="fa-solid fa-paper-plane"></i>
                     <span>Send Request</span>
                 </button>
@@ -151,8 +190,8 @@
     </div>
 
     <!-- PROMPT DETAIL MODAL -->
-    <div id="detailModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
-        <div class="bg-[#0c0e18] border border-darkborder rounded-3xl max-w-md w-full p-5 space-y-4 relative shadow-2xl">
+    <div id="detailModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 hidden">
+        <div class="bg-[#0c0e18] border-t sm:border border-darkborder rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 space-y-4 relative shadow-2xl">
             <button onclick="closeDetailModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
             <div id="modalBody"></div>
         </div>
@@ -177,7 +216,47 @@
         let selectedCategory = 'All';
         const categories = ['All', '❤️ My Favorites', 'Photo Prompt', 'Anime Prompt', 'Wallpaper', 'UI Design', 'Cyberpunk', 'Cinematic', '3D Render', 'Logo Prompt'];
 
-        // Get saved favorite prompt IDs from LocalStorage
+        // Realtime Maintenance Listener
+        function listenMaintenance() {
+            db.collection("settings").doc("app_config").onSnapshot(doc => {
+                const maintScreen = document.getElementById('maintenanceScreen');
+                if(doc.exists && doc.data().isMaintenance) {
+                    const msg = doc.data().maintenanceMessage || "Hello User, abhi kam chal rha hye!";
+                    document.getElementById('maintText').innerText = msg;
+                    maintScreen.classList.remove('hidden');
+                } else {
+                    maintScreen.classList.add('hidden');
+                }
+            });
+        }
+
+        function triggerHaptic() {
+            if (navigator.vibrate) navigator.vibrate(40);
+        }
+
+        // WebViewer Safe Image Downloader Engine
+        async function downloadImage(imageUrl, title) {
+            triggerHaptic();
+            showToast("Downloading HD Image... 🚀");
+            try {
+                const response = await fetch(imageUrl);
+                const blob = await response.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = `${title || 'Prompt_Image'}.jpg`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
+            } catch (err) {
+                // Fallback for WebViewer restrictions
+                window.open(imageUrl, '_blank');
+            }
+        }
+
         function getFavList() {
             return JSON.parse(localStorage.getItem('my_favorite_prompts') || '[]');
         }
@@ -188,6 +267,7 @@
 
         let toastTimer;
         function showToast(text) {
+            triggerHaptic();
             const toast = document.getElementById('toast');
             if(text) document.getElementById('toastMsg').innerText = text;
             
@@ -198,12 +278,12 @@
             toastTimer = setTimeout(() => {
                 toast.classList.remove('opacity-100', 'translate-y-0');
                 toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-10');
-            }, 2200);
+            }, 2000);
         }
 
         function renderCategories() {
             document.getElementById('categoryContainer').innerHTML = categories.map(cat => `
-                <button onclick="filterCategory('${cat}')" class="px-4 py-2 rounded-2xl border border-darkborder text-xs font-semibold whitespace-nowrap transition ${selectedCategory === cat ? 'active-pill' : 'text-gray-400 bg-[#0c0e18] hover:text-white'}">
+                <button onclick="filterCategory('${cat}')" class="px-3.5 py-1.5 rounded-xl border border-darkborder text-[11px] font-semibold whitespace-nowrap transition ${selectedCategory === cat ? 'active-pill' : 'text-gray-400 bg-[#0c0e18]'}">
                     ${cat}
                 </button>
             `).join('');
@@ -214,25 +294,29 @@
             const isFav = favs.includes(p.id);
 
             return `
-                <div onclick="openDetail('${p.id}')" class="glass-card rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-between transition duration-300">
+                <div onclick="openDetail('${p.id}')" class="glass-card rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-between">
                     <div class="relative aspect-[3/4] bg-black overflow-hidden">
                         <img src="${p.imageUrl}" class="w-full h-full object-cover">
-                        <span class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-lg text-[9px] text-purple-300 border border-purple-500/20 font-mono font-bold">${p.aspectRatio || '9:16'}</span>
+                        <span class="absolute top-2 right-2 bg-black/60 backdrop-blur-md px-1.5 py-0.5 rounded-md text-[8px] text-purple-300 font-mono font-bold">${p.aspectRatio || '9:16'}</span>
                         
-                        <!-- Heart / Favorite Button -->
-                        <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2 left-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg text-[10px] ${isFav ? 'text-rose-500 border-rose-500/50 bg-rose-950/40' : 'text-rose-400 border-rose-500/20'} border font-bold flex items-center space-x-1 shadow-md">
+                        <button onclick="event.stopPropagation(); toggleFavorite('${p.id}')" class="absolute top-2 left-2 bg-black/60 backdrop-blur-md px-2 py-1 rounded-lg text-[9px] ${isFav ? 'text-rose-500 border-rose-500/50 bg-rose-950/40' : 'text-rose-400 border-rose-500/20'} border font-bold flex items-center space-x-1">
                             <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart text-rose-500"></i>
                             <span>${p.likes || 0}</span>
                         </button>
 
-                        <button onclick="event.stopPropagation(); copyText('${encodeURIComponent(p.promptText)}')" class="absolute bottom-2 right-2 px-2.5 py-1.5 rounded-xl gradient-btn text-white text-[10px] font-bold flex items-center space-x-1 shadow-lg">
-                            <i class="fa-regular fa-copy"></i>
-                            <span>Copy</span>
-                        </button>
+                        <div class="absolute bottom-2 right-2 flex gap-1">
+                            <button onclick="event.stopPropagation(); downloadImage('${p.imageUrl}', '${p.title}')" class="p-1.5 rounded-lg bg-black/60 backdrop-blur-md text-purple-300 hover:text-white border border-purple-500/30 text-[9px] font-bold">
+                                <i class="fa-solid fa-download"></i>
+                            </button>
+                            <button onclick="event.stopPropagation(); copyText('${encodeURIComponent(p.promptText)}')" class="px-2 py-1 rounded-lg gradient-btn text-white text-[9px] font-bold flex items-center space-x-1 shadow-md">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Copy</span>
+                            </button>
+                        </div>
                     </div>
-                    <div class="p-3 space-y-1 bg-[#0c0e18]">
-                        <h3 class="font-extrabold text-xs text-white truncate">${p.title}</h3>
-                        <div class="flex items-center justify-between text-[10px] text-purple-400 font-medium">
+                    <div class="p-2.5 space-y-0.5 bg-[#0c0e18]">
+                        <h3 class="font-extrabold text-[11px] text-white truncate">${p.title}</h3>
+                        <div class="flex items-center justify-between text-[9px] text-purple-400 font-medium">
                             <span>${p.aiModel || 'ChatGPT'}</span>
                             <span class="text-gray-500">${p.category}</span>
                         </div>
@@ -245,7 +329,7 @@
             document.getElementById('resultStats').innerText = `Showing ${list.length} Prompts`;
             const grid = document.getElementById('promptsGrid');
             if(!list.length) {
-                grid.innerHTML = `<div class="col-span-full py-12 text-center text-gray-500 text-xs">Koi prompt nahi mila.</div>`;
+                grid.innerHTML = `<div class="col-span-full py-10 text-center text-gray-500 text-xs">Koi prompt nahi mila.</div>`;
                 return;
             }
             grid.innerHTML = list.map(createCard).join('');
@@ -253,32 +337,28 @@
             const spotlightP = list.find(p => p.isSpotlight) || list[0];
             if(spotlightP) {
                 document.getElementById('spotlightTitle').innerText = spotlightP.title;
-                document.getElementById('spotlightDesc').innerText = spotlightP.promptText;
                 document.getElementById('spotlightImg').src = spotlightP.imageUrl;
                 document.getElementById('spotlightCopyBtn').setAttribute('onclick', `copyText('${encodeURIComponent(spotlightP.promptText)}')`);
+                document.getElementById('spotlightDlBtn').setAttribute('onclick', `downloadImage('${spotlightP.imageUrl}', '${spotlightP.title}')`);
             }
         }
 
-        // Toggle Favorite and Save to My Favorites
         async function toggleFavorite(id) {
             let favs = getFavList();
             const docRef = db.collection("prompts").doc(id);
 
             if(favs.includes(id)) {
-                // Remove from Favorites
                 favs = favs.filter(favId => favId !== id);
                 saveFavList(favs);
                 await docRef.update({ likes: firebase.firestore.FieldValue.increment(-1) });
-                showToast("Removed from My Favorites");
+                showToast("Removed from Favorites");
             } else {
-                // Add to Favorites
                 favs.push(id);
                 saveFavList(favs);
                 await docRef.update({ likes: firebase.firestore.FieldValue.increment(1) });
-                showToast("❤️ Added to My Favorites!");
+                showToast("❤️ Saved to Favorites!");
             }
 
-            // Re-render based on current selected tab
             if(selectedCategory === '❤️ My Favorites') {
                 renderGrid(allPrompts.filter(p => favs.includes(p.id)));
             } else if(selectedCategory === 'All') {
@@ -293,13 +373,13 @@
             const filtered = allPrompts.filter(p => 
                 p.title.toLowerCase().includes(query) || 
                 p.promptText.toLowerCase().includes(query) ||
-                p.category.toLowerCase().includes(query) ||
-                (p.aiModel && p.aiModel.toLowerCase().includes(query))
+                p.category.toLowerCase().includes(query)
             );
             renderGrid(filtered);
         }
 
         function filterCategory(cat) {
+            triggerHaptic();
             selectedCategory = cat;
             renderCategories();
             if(cat === 'All') {
@@ -337,30 +417,33 @@
         }
 
         function openDetail(id) {
+            triggerHaptic();
             const p = allPrompts.find(item => item.id === id);
             if(!p) return;
             document.getElementById('modalBody').innerHTML = `
-                <div class="space-y-4">
-                    <div class="rounded-2xl overflow-hidden max-h-64 bg-black border border-darkborder flex items-center justify-center">
+                <div class="space-y-3">
+                    <div class="rounded-2xl overflow-hidden max-h-60 bg-black border border-darkborder flex items-center justify-center">
                         <img src="${p.imageUrl}" class="w-full h-full object-contain">
                     </div>
                     <div>
-                        <h2 class="text-sm font-extrabold text-white">${p.title}</h2>
-                        <div class="flex space-x-2 mt-1.5 text-[10px]">
-                            <span class="bg-purple-950 text-purple-300 border border-purple-800/60 px-2.5 py-0.5 rounded-lg font-semibold">${p.category}</span>
-                            <span class="bg-blue-950 text-blue-300 border border-blue-800/60 px-2.5 py-0.5 rounded-lg font-semibold">${p.aiModel || 'AI Model'}</span>
-                            <span class="bg-emerald-950 text-emerald-300 border border-emerald-800/60 px-2.5 py-0.5 rounded-lg font-semibold">${p.aspectRatio || 'Ratio'}</span>
+                        <h2 class="text-xs font-extrabold text-white">${p.title}</h2>
+                        <div class="flex space-x-1.5 mt-1 text-[9px]">
+                            <span class="bg-purple-950 text-purple-300 border border-purple-800/60 px-2 py-0.5 rounded-md font-semibold">${p.category}</span>
+                            <span class="bg-blue-950 text-blue-300 border border-blue-800/60 px-2 py-0.5 rounded-md font-semibold">${p.aiModel || 'AI Model'}</span>
                         </div>
                     </div>
-                    <div class="bg-[#05060a] p-3 rounded-xl border border-darkborder text-xs text-gray-300 font-mono select-all leading-relaxed">
+                    <div class="bg-[#05060a] p-2.5 rounded-xl border border-darkborder text-[11px] text-gray-300 font-mono selectable-text leading-relaxed">
                         ${p.promptText}
                     </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button onclick="copyText('${encodeURIComponent(p.promptText)}')" class="gradient-btn text-white py-3 rounded-xl text-xs font-bold shadow-lg">
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button onclick="copyText('${encodeURIComponent(p.promptText)}')" class="gradient-btn text-white py-2.5 rounded-xl text-xs font-bold shadow-md col-span-1">
                             <i class="fa-regular fa-copy mr-1"></i>Copy
                         </button>
-                        <a href="https://chatgpt.com" target="_blank" class="bg-emerald-700 hover:bg-emerald-600 text-white py-3 rounded-xl text-xs font-bold text-center flex items-center justify-center shadow-lg">
-                            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Open ChatGPT
+                        <button onclick="downloadImage('${p.imageUrl}', '${p.title}')" class="bg-gray-800 hover:bg-gray-700 text-white py-2.5 rounded-xl text-xs font-bold shadow-md col-span-1 flex items-center justify-center">
+                            <i class="fa-solid fa-download mr-1"></i>Download
+                        </button>
+                        <a href="https://chatgpt.com" target="_blank" class="bg-emerald-700 text-white py-2.5 rounded-xl text-xs font-bold text-center flex items-center justify-center shadow-md col-span-1">
+                            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>ChatGPT
                         </a>
                     </div>
                 </div>
@@ -369,7 +452,7 @@
         }
 
         function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); }
-        function openTelegramModal() { document.getElementById('telegramModal').classList.remove('hidden'); }
+        function openTelegramModal() { triggerHaptic(); document.getElementById('telegramModal').classList.remove('hidden'); }
         function closeTelegramModal() { document.getElementById('telegramModal').classList.add('hidden'); }
 
         function sendTelegramRequest() {
@@ -384,6 +467,7 @@
         }
 
         window.onload = () => {
+            listenMaintenance();
             renderCategories();
             fetchPrompts();
         };
